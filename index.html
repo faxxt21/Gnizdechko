@@ -68,10 +68,10 @@ body.day{background:radial-gradient(circle at 50% 55%,#8fbf9f,#4f8c86 45%,#3d6d8
 @keyframes fall{to{transform:translate3d(40px,105vh,0) rotate(300deg)}}
 #lamps{gap:7px;width:max-content;margin-left:auto;margin-right:auto}
 #acts{display:flex;gap:8px;justify-content:center;margin-bottom:8px}
-#acts button,#open,#mail button{font-size:13px;padding:11px 12px}
-#mail{position:fixed;inset:0;z-index:5;background:#0d201dcc;display:flex;align-items:center;justify-content:center;padding:20px}
-#mail[hidden]{display:none}
-#mail>div{width:100%;max-width:340px;background:#24463f;border-radius:22px;padding:18px}
+#acts button,#open,#diary,.panel button{font-size:13px;padding:11px 12px}
+.panel{position:fixed;inset:0;z-index:5;background:#0d201dcc;display:flex;align-items:center;justify-content:center;padding:20px}
+.panel[hidden]{display:none}
+.panel>div{max-height:85vh;overflow:auto;width:100%;max-width:340px;background:#24463f;border-radius:22px;padding:18px}
 #theirs{white-space:pre-wrap;overflow-wrap:anywhere;max-height:25vh;overflow:auto;margin-bottom:14px}
 textarea{width:100%;height:100px;margin:8px 0;border:0;border-radius:12px;padding:10px;font:14px Comfortaa,sans-serif}
 small{display:block;margin-bottom:10px;font-size:11px}
@@ -93,6 +93,10 @@ small{display:block;margin-bottom:10px;font-size:11px}
 @keyframes spin{50%{transform:translateY(-30px) rotate(180deg)}100%{transform:rotate(360deg)}}
 .react{position:fixed;z-index:3;font-style:normal;font-size:30px;pointer-events:none;opacity:0;animation:rise 1.8s ease-out forwards}
 @keyframes rise{20%{opacity:1}100%{opacity:0;transform:translateY(-110px)}}
+input{width:100%;margin:8px 0;border:0;border-radius:12px;padding:10px;font:14px Comfortaa,sans-serif}
+#history{white-space:pre-line;margin-bottom:14px}
+#pet.sad,#pet[class*=sad]{filter:grayscale(.6) brightness(.85)}
+#acts+#open,#open,#diary{margin:0 2px}
 </style>
 </head>
 <body>
@@ -126,8 +130,13 @@ small{display:block;margin-bottom:10px;font-size:11px}
   <path d="M10 25Q135 90 260 22M22 40Q130 105 248 40M5 35Q140 55 265 32" stroke="#a9825a"/><path d="M30 28Q150 85 240 55M45 62Q140 40 252 28" stroke="#c9a474"/>
  </svg>
 </main>
-<footer><div id="acts"></div><button id="open">💌 Листи</button><p id="who"></p></footer>
-<div id="mail" hidden><div>
+<footer><div id="acts"></div><button id="open">💌 Листи</button> <button id="diary">📔 Щоденник</button><p id="who"></p></footer>
+<div id="book" class="panel" hidden><div>
+ <div id="naming"><b>Ім’я улюбленця</b><input id="nick" maxlength="20"><button id="rename">Зберегти</button></div>
+ <p id="history"></p>
+ <button id="move">🏡 Переселити в садочок</button> <button id="shut">Закрити</button>
+</div></div>
+<div id="mail" class="panel" hidden><div><div>
  <b>Лист для тебе</b><p id="theirs"></p>
  <b>Твій лист</b><textarea id="text" maxlength="500" placeholder="Напиши щось тепле…"></textarea>
  <small>Зникає через 24 години після останньої зміни</small>
@@ -174,6 +183,7 @@ for (let x = 0; x < 400; x += 6) {
   $("grass").innerHTML += `<path d="M${x} 130Q${x+3} ${130-h/2} ${x+b} ${130-h}Q${x+10} ${130-h/2} ${x+9} 130" fill="${LOOK.grass[x%12?0:1]}"/>`;
 }
 
+// квіти й грибочки по краях, щоб не закривати кнопку
 [[18,62,"#f3d6e4"],[46,88,"#fbefbd"],[68,104,"#cfd8ff"],[340,100,"#f3d6e4"],[383,58,"#cfd8ff"]].forEach(([x,y,c]) => {
   $("deco").innerHTML += `<path d="M${x} 120Q${x-6} ${y+25} ${x} ${y}" fill="none" stroke="#7ba86c" stroke-width="3"/>`
     + [0,72,144,216,288].map(a => `<ellipse cx="${x}" cy="${y-7}" rx="4.5" ry="7" fill="${c}" transform="rotate(${a} ${x} ${y})"/>`).join("")
@@ -184,6 +194,7 @@ for (let x = 0; x < 400; x += 6) {
     <path d="M-22 4Q0-32 22 4Z" fill="#c9735f"/><g fill="#f7ecd2"><circle cx="-7" cy="-7" r="3"/><circle cx="6" cy="-10" r="2.5"/></g></g>`;
 });
 
+// іскорки навколо яйця
 [[8,22,0],[86,14,.8],[14,68,1.6],[90,60,2.2],[28,4,2.7],[76,86,1.1]].forEach(([x,y,d], i) => {
   const e = document.createElement("i");
   e.className = "spark"; e.textContent = "✦";
@@ -200,11 +211,12 @@ function burst() {
     setTimeout(() => e.remove(), 1300);
   }
 }
- 
+
+// торкання яйця чи тваринки
 let knockTimer;
 function touch() {
   react(s.pet ? "hug" : "warm");
-  const words = s.pet ? ["🤍", "Привіт!"] : ["Тук-тук…", "Хтось ворушиться", "Тут тепло"];
+  const words = s.pet ? ["🤍", "Мрр", "Привіт!"] : ["Тук-тук…", "Хтось ворушиться", "Мурр…", "Тут тепло 🤍"];
   $("knock").textContent = words[Math.floor(Math.random() * words.length)];
   $("knock").classList.add("show");
   clearTimeout(knockTimer);
@@ -219,6 +231,7 @@ function lamps() {
     (_, i) => `<i class="${i < (s.days || 0) ? "on" : ""}"></i>`).join("");
 }
 
+// реакція на кожну дію: [рух, значки]
 const REACT = {
   warm:["sway",["🔥","🧡"]], sing:["sway",["🎵","🎶"]], stroke:["munch",["🤍","✨"]],
   milk:["munch",["🍼","💛"]], bath:["shake",["🫧","💧"]], sleep:["nap",["💤","🌙"]],
@@ -240,9 +253,20 @@ function react(key) {
     setTimeout(() => e.remove(), 2800);
   }
 }
+
+function diary() {
+  $("naming").hidden = !s.stage;
+  $("nick").value = s.petName || "";
+  const lines = [`Теплих днів разом: ${s.total || 0}`, ...(s.log || []).map(([what, d]) => `${what}: ${d.split("-").reverse().join(".")}`)];
+  lines.push("", "🏡 Садочок:", ...(s.garden?.length ? s.garden.map(([pet, name]) => name ? `${pet} ${name}` : pet) : ["поки порожній"]));
+  $("history").textContent = lines.join("\n");
+  $("move").hidden = s.stage !== 3;
+  $("move").textContent = s.moveAsked ? "🏡 Погодитися на переселення" : "🏡 Переселити в садочок";
+}
+
 function show() {
   lamps();
-  $("open").hidden = !s.paired;
+  $("open").hidden = $("diary").hidden = !s.paired;
   $("acts").innerHTML = "";
   if (!s.paired) { $("days").textContent = "Напиши боту /start і запроси свою пару"; return; }
   document.querySelectorAll(".crack").forEach((c, i) =>
@@ -253,7 +277,7 @@ function show() {
     const cut = s.pet.indexOf(" ");
     $("pet").textContent = [...s.pet.slice(0, cut)][0];
     $("pet").style.fontSize = [90, 120, 150][s.stage - 1] + "px";
-    $("days").textContent = `${s.pet.slice(cut + 1)}, ${s.name}` + (s.stage < 3 ? `: ${s.days} з ${s.need}` : "");
+    $("days").textContent = `${s.petName || s.pet.slice(cut + 1)}, ${s.name}` + (s.stage < 3 ? `: ${s.days} з ${s.need}` : "");
   } else $("days").textContent = `Теплих днів поспіль: ${s.days} з ${s.need}`;
   s.actions.forEach(([key, label, done]) => {
     const b = document.createElement("button");
@@ -267,10 +291,12 @@ function show() {
     };
     $("acts").append(b);
   });
-  $("who").textContent = s.partner ? "Твоя пара сьогодні вже подбала 🤍" : "Твоя пара ще не заходила";
+  $("pet").style.filter = s.sad ? "grayscale(.6) brightness(.85)" : "";
+  $("who").textContent = s.sad ? "🥺 Малюк скучив за вами" : s.partner ? "Твоя пара сьогодні вже подбала 🤍" : "Твоя пара ще не заходила";
   $("theirs").textContent = s.letters.partner || "Поки що порожньо";
   $("open").textContent = s.letters.partner ? "💌 Тобі лист!" : "💌 Листи";
 }
+
 async function call(path, options = {}) {
   try {
     options.headers = {"X-Init-Data": tg.initData, "Content-Type": "application/json"};
@@ -280,6 +306,24 @@ async function call(path, options = {}) {
     return true;
   } catch { $("who").textContent = "Не вдалося з'єднатися. Відкрий гніздечко ще раз"; }
 }
+
+$("diary").onclick = async () => {
+  if (!demo) await call("/api/state");
+  diary(); $("rename").textContent = "Зберегти"; $("book").hidden = false;
+};
+$("shut").onclick = () => $("book").hidden = true;
+$("rename").onclick = async () => {
+  const text = $("nick").value.trim();
+  if (!text) return;
+  if (demo) { s.petName = text; show(); }
+  const ok = demo || await call("/api/name", {method: "POST", body: JSON.stringify({text})});
+  $("rename").textContent = ok ? "Збережено ✓" : "Не вийшло, ще раз";
+};
+$("move").onclick = async () => {
+  if (demo) return;
+  if (await call("/api/move", {method: "POST"})) { diary(); $("move").textContent = "Чекаємо на пару 🤍"; if (!s.stage) $("book").hidden = true; }
+};
+
 $("open").onclick = async () => {
   if (!demo) await call("/api/state");
   $("text").value = s.letters.mine; $("save").textContent = "Зберегти"; $("mail").hidden = false;
@@ -291,6 +335,7 @@ $("save").onclick = async () => {
   const ok = demo || await call("/api/letter", {method: "POST", body: JSON.stringify({text})});
   $("save").textContent = ok ? "Збережено ✓" : "Не вийшло, ще раз";
 };
+
 if (demo) {
   const n = +(q.get("stage") ?? 0);
   s = {paired: true, stage: n, name: ["яйце","малюк","підліток","дорослий"][n], days: 2, need: [5,12,24,24][n],
