@@ -3,16 +3,12 @@ import hmac
 import json
 import time
 from urllib.parse import parse_qsl
-
 import telebot
 from flask import Flask, abort, jsonify, request, send_file
-
-from bot import BASE, TOKEN, URL, bot, init_db, state, types, warm
-
+from bot import BASE, TOKEN, URL, bot, init_db, act, state, types, write_letter
 app = Flask(__name__)
 SECRET = hashlib.sha256(TOKEN.encode()).hexdigest()
 init_db()
-
 
 def current_user():
     # перевіряємо, що запит справді прийшов із Telegram
@@ -27,21 +23,23 @@ def current_user():
         abort(403)
     return json.loads(data["user"])["id"]
 
-
 @app.get("/")
 def index():
     return send_file(BASE / "index.html")
-
 
 @app.get("/api/state")
 def api_state():
     return jsonify(state(current_user()))
 
+@app.post("/api/act/<key>")
+def api_act(key):
+    return jsonify(act(current_user(), key))
 
-@app.post("/api/warm")
-def api_warm():
-    return jsonify(warm(current_user()))
-
+@app.post("/api/letter")
+def api_letter():
+    user_id = current_user()
+    data = request.get_json(silent=True) or {}
+    return jsonify(write_letter(user_id, str(data.get("text", ""))))
 
 @app.post("/webhook")
 def webhook():
@@ -50,8 +48,6 @@ def webhook():
     bot.process_new_updates([telebot.types.Update.de_json(request.get_data(as_text=True))])
     return "ok"
 
-
-# під час кожного запуску кажемо Telegram, де живе бот
 if URL:
     bot.set_webhook(url=f"{URL}/webhook", secret_token=SECRET)
     bot.set_chat_menu_button(menu_button=types.MenuButtonWebApp(
