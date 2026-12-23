@@ -1,273 +1,104 @@
 <!doctype html>
 <html lang="uk">
-  <head>
-    <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover"
-    />
-    <title>Гніздечко</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <link
-      href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;700&display=swap"
-      rel="stylesheet"
-    />
-    <style>
-      * {
-        box-sizing: border-box;
-        margin: 0;
-      }
-      body {
-        height: 100vh;
-        height: 100dvh;
-        overflow: hidden;
-        font-family: Comfortaa, sans-serif;
-        color: #f3f0df;
-        text-align: center;
-        background: radial-gradient(
-          circle at 50% 55%,
-          #4d7564,
-          #24463f 45%,
-          #142a33
-        );
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: space-between;
-        padding: 28px 20px;
-      }
-      h1 {
-        font-size: 28px;
-      }
-      p {
-        margin-top: 8px;
-        font-size: 14px;
-        line-height: 1.6;
-      }
-      main,
-      footer {
-        position: relative;
-        z-index: 2;
-      }
-      #egg {
-        width: 200px;
-        transform-origin: 50% 90%;
-      }
-      #egg.warm {
-        animation: wob 0.5s 3;
-      }
-      @keyframes wob {
-        25% {
-          transform: rotate(-7deg);
-        }
-        75% {
-          transform: rotate(7deg);
-        }
-      }
-      #pet {
-        font-size: 120px;
-        display: none;
-        filter: drop-shadow(0 0 24px #ffe59a);
-      }
-      #nest {
-        display: block;
-        width: 270px;
-        margin: -55px auto 0;
-        position: relative;
-      }
-      button {
-        font:
-          700 17px Comfortaa,
-          sans-serif;
-        border: 0;
-        border-radius: 30px;
-        padding: 15px 44px;
-        background: #f4d88a;
-        color: #24403a;
-        box-shadow: 0 0 26px #f4d88a66;
-      }
-      button:disabled {
-        opacity: 0.55;
-        box-shadow: none;
-      }
-      .fly {
-        position: fixed;
-        width: 5px;
-        height: 5px;
-        border-radius: 50%;
-        background: #fff3a6;
-        box-shadow: 0 0 12px 4px #ffe36e99;
-        animation: fly 9s ease-in-out infinite alternate;
-      }
-      @keyframes fly {
-        0% {
-          opacity: 0.1;
-        }
-        50% {
-          opacity: 1;
-        }
-        100% {
-          transform: translate(35px, -55px);
-          opacity: 0.3;
-        }
-      }
-      #grass {
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        width: 100%;
-        height: 130px;
-      }
-      footer {
-        padding-bottom: env(safe-area-inset-bottom);
-      }
-      @media (prefers-reduced-motion: reduce) {
-        * {
-          animation: none !important;
-        }
-      }
-    </style>
-  </head>
-  <body>
-    <header>
-      <h1>Гніздечко</h1>
-      <p id="days"></p>
-    </header>
-    <main>
-      <svg id="egg" viewBox="0 0 200 240" role="img" aria-label="Яйце">
-        <defs>
-          <radialGradient id="g" cx=".38" cy=".32">
-            <stop stop-color="#fffdf2" />
-            <stop offset="1" stop-color="#d9cfae" />
-          </radialGradient>
-        </defs>
-        <path
-          d="M100 10C50 10 15 100 15 150c0 50 38 80 85 80s85-30 85-80C185 100 150 10 100 10Z"
-          fill="url(#g)"
-        />
-        <g fill="#a9c29a">
-          <circle cx="65" cy="100" r="8" />
-          <circle cx="140" cy="150" r="11" />
-          <circle cx="80" cy="180" r="6" />
-        </g>
-        <g
-          fill="none"
-          stroke="#6b604a"
-          stroke-width="3"
-          stroke-linejoin="round"
-        >
-          <path class="crack" d="M100 12l-9 28 17 17-12 22" />
-          <path class="crack" d="M18 140l30 9 15-16 22 14" />
-          <path class="crack" d="M183 122l-28 4-10 20-24-6" />
-        </g>
-      </svg>
-      <div id="pet"></div>
-      <svg
-        id="nest"
-        viewBox="0 0 270 80"
-        fill="none"
-        stroke-linecap="round"
-        stroke-width="7"
-      >
-        <path
-          d="M10 25Q135 90 260 22M22 40Q130 105 248 40M5 35Q140 55 265 32"
-          stroke="#a9825a"
-        />
-        <path d="M30 28Q150 85 240 55M45 62Q140 40 252 28" stroke="#c9a474" />
-      </svg>
-    </main>
-    <footer>
-      <button id="btn">Зігріти</button>
-      <p id="who"></p>
-    </footer>
-    <svg id="grass" viewBox="0 0 400 130" preserveAspectRatio="none"></svg>
-    <script>
-      const $ = (id) => document.getElementById(id);
-      const tg = window.Telegram?.WebApp;
-      tg?.ready();
-      tg?.expand();
-      const demo = !tg?.initData; // відкрито просто в браузері
-      let s = {
-        paired: true,
-        days: 1,
-        need: 3,
-        me: false,
-        partner: true,
-        pet: null,
-      };
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Гніздечко</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{height:100vh;height:100dvh;overflow:hidden;font-family:Comfortaa,sans-serif;color:#f3f0df;text-align:center;
+ background:radial-gradient(circle at 50% 55%,#4d7564,#24463f 45%,#142a33);
+ display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:28px 20px}
+h1{font-size:28px}
+p{margin-top:8px;font-size:14px;line-height:1.6}
+main,footer{position:relative;z-index:2}
+#egg{width:200px;transform-origin:50% 90%}
+#egg.warm{animation:wob .5s 3}
+@keyframes wob{25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+#pet{font-size:120px;display:none;filter:drop-shadow(0 0 24px #ffe59a)}
+#nest{display:block;width:270px;margin:-55px auto 0;position:relative}
+button{font:700 17px Comfortaa,sans-serif;border:0;border-radius:30px;padding:15px 44px;background:#f4d88a;color:#24403a;box-shadow:0 0 26px #f4d88a66}
+button:disabled{background:#a8a47a;box-shadow:none}
+.fly{position:fixed;width:18px;height:18px;border-radius:50%;pointer-events:none;will-change:transform,opacity;
+ background:radial-gradient(circle,#fffbd0 0 12%,#ffe36e88 28%,#ffe36e00 70%);animation:fly 8s ease-in-out infinite alternate}
+@keyframes fly{from{transform:translate3d(0,0,0);opacity:.2}50%{opacity:1}to{transform:translate3d(30px,-50px,0);opacity:.35}}
+#grass{position:fixed;bottom:0;left:0;width:100%;height:130px}
+footer{padding-bottom:env(safe-area-inset-bottom)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header><h1>Гніздечко</h1><p id="days"></p></header>
+<main>
+ <svg id="egg" viewBox="0 0 200 240" role="img" aria-label="Яйце">
+  <defs><radialGradient id="g" cx=".38" cy=".32"><stop stop-color="#fffdf2"/><stop offset="1" stop-color="#d9cfae"/></radialGradient></defs>
+  <path d="M100 10C50 10 15 100 15 150c0 50 38 80 85 80s85-30 85-80C185 100 150 10 100 10Z" fill="url(#g)"/>
+  <g fill="#a9c29a"><circle cx="65" cy="100" r="8"/><circle cx="140" cy="150" r="11"/><circle cx="80" cy="180" r="6"/></g>
+  <g fill="none" stroke="#6b604a" stroke-width="3" stroke-linejoin="round">
+   <path class="crack" d="M100 12l-9 28 17 17-12 22"/><path class="crack" d="M18 140l30 9 15-16 22 14"/><path class="crack" d="M183 122l-28 4-10 20-24-6"/>
+  </g>
+ </svg>
+ <div id="pet"></div>
+ <svg id="nest" viewBox="0 0 270 80" fill="none" stroke-linecap="round" stroke-width="7">
+  <path d="M10 25Q135 90 260 22M22 40Q130 105 248 40M5 35Q140 55 265 32" stroke="#a9825a"/><path d="M30 28Q150 85 240 55M45 62Q140 40 252 28" stroke="#c9a474"/>
+ </svg>
+</main>
+<footer><button id="btn">Зігріти</button><p id="who"></p></footer>
+<svg id="grass" viewBox="0 0 400 130" preserveAspectRatio="none"></svg>
+<script>
+const $ = id => document.getElementById(id);
+const tg = window.Telegram?.WebApp;
+tg?.ready(); tg?.expand();
+const demo = !tg?.initData;   // відкрито просто в браузері
+let s = {paired:true, days:1, need:3, me:false, partner:true, pet:null};
 
-      for (let i = 0; i < 18; i++) {
-        const f = document.createElement("i");
-        f.className = "fly";
-        f.style.cssText = `left:${Math.random() * 95}%;top:${Math.random() * 90}%;animation-delay:-${Math.random() * 9}s`;
-        document.body.append(f);
-      }
-      for (let x = 0; x < 400; x += 6) {
-        const h = 30 + Math.random() * 75,
-          b = Math.random() * 24 - 12;
-        $("grass").innerHTML +=
-          `<path d="M${x} 130Q${x + 3} ${130 - h / 2} ${x + b} ${130 - h}Q${x + 10} ${130 - h / 2} ${x + 9} 130" fill="${x % 12 ? "#5f8a5a" : "#3f6b4c"}"/>`;
-      }
+for (let i = 0; i < 12; i++) {
+  const f = document.createElement("i");
+  f.className = "fly";
+  f.style.cssText = `left:${Math.random()*95}%;top:${Math.random()*90}%;animation-delay:-${Math.random()*9}s`;
+  document.body.append(f);
+}
+for (let x = 0; x < 400; x += 6) {
+  const h = 30 + Math.random()*75, b = Math.random()*24 - 12;
+  $("grass").innerHTML += `<path d="M${x} 130Q${x+3} ${130-h/2} ${x+b} ${130-h}Q${x+10} ${130-h/2} ${x+9} 130" fill="${x%12?'#5f8a5a':'#3f6b4c'}"/>`;
+}
 
-      function show() {
-        $("btn").disabled = !s.paired || s.me || !!s.pet;
-        if (!s.paired) {
-          $("days").textContent = "Напиши боту /start і запроси свою пару";
-          return;
-        }
-        document
-          .querySelectorAll(".crack")
-          .forEach(
-            (c, i) =>
-              (c.style.display =
-                i < Math.ceil((s.days / s.need) * 3) ? "" : "none"),
-          );
-        if (s.pet) {
-          const cut = s.pet.indexOf(" ");
-          $("egg").style.display = "none";
-          $("pet").style.display = "block";
-          $("pet").textContent = s.pet.slice(0, cut);
-          $("days").textContent = "У вас живе " + s.pet.slice(cut + 1);
-          $("btn").hidden = true;
-          $("who").textContent = "";
-          return;
-        }
-        $("days").textContent = `Спільних теплих днів: ${s.days} з ${s.need}`;
-        $("btn").textContent = s.me ? "Сьогодні вже тепло" : "Зігріти";
-        $("who").textContent = s.partner
-          ? "Твоя пара сьогодні вже подбала 🤍"
-          : "Твоя пара ще не заходила";
-      }
+function show() {
+  $("btn").disabled = !s.paired || s.me || !!s.pet;
+  if (!s.paired) { $("days").textContent = "Напиши боту /start і запроси свою пару"; return; }
+  document.querySelectorAll(".crack").forEach((c, i) =>
+    c.style.display = i < Math.ceil(s.days / s.need * 3) ? "" : "none");
+  if (s.pet) {
+    const cut = s.pet.indexOf(" ");
+    $("egg").style.display = "none";
+    $("pet").style.display = "block";
+    $("pet").textContent = s.pet.slice(0, cut);
+    $("days").textContent = "У вас живе " + s.pet.slice(cut + 1);
+    $("btn").hidden = true;
+    $("who").textContent = "";
+    return;
+  }
+  $("days").textContent = `Спільних теплих днів: ${s.days} з ${s.need}`;
+  $("btn").textContent = s.me ? "Сьогодні вже тепло" : "Зігріти";
+  $("who").textContent = s.partner ? "Твоя пара сьогодні вже подбала 🤍" : "Твоя пара ще не заходила";
+}
 
-      async function call(path, method = "GET") {
-        try {
-          const r = await fetch(path, {
-            method,
-            headers: { "X-Init-Data": tg.initData },
-          });
-          if (!r.ok) throw 0;
-          s = await r.json();
-          show();
-        } catch {
-          $("who").textContent =
-            "Не вдалося з'єднатися. Відкрий гніздечко ще раз";
-        }
-      }
+async function call(path, method = "GET") {
+  try {
+    const r = await fetch(path, {method, headers: {"X-Init-Data": tg.initData}});
+    if (!r.ok) throw 0;
+    s = await r.json(); show();
+  } catch { $("who").textContent = "Не вдалося з'єднатися. Відкрий гніздечко ще раз"; }
+}
 
-      $("btn").onclick = () => {
-        $("egg").classList.remove("warm");
-        void $("egg").offsetWidth;
-        $("egg").classList.add("warm");
-        if (!demo) return call("/api/warm", "POST");
-        s.me = true;
-        s.days++;
-        show();
-      };
-      if (demo) show();
-      else {
-        $("btn").disabled = true;
-        call("/api/state");
-      }
-    </script>
-  </body>
+$("btn").onclick = () => {
+  $("egg").classList.remove("warm"); void $("egg").offsetWidth; $("egg").classList.add("warm");
+  if (!demo) return call("/api/warm", "POST");
+  s.me = true; s.days++; show();
+};
+if (demo) show(); else { $("btn").disabled = true; call("/api/state"); }
+</script>
+</body>
 </html>
