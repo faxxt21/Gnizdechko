@@ -5,13 +5,12 @@ import time
 from urllib.parse import parse_qsl
 import telebot
 from flask import Flask, abort, jsonify, request, send_file
-from bot import BASE, TOKEN, URL, bot, init_db, act, state, types, write_letter
+from bot import BASE, TOKEN, URL, bot, init_db, act, state, types, write_letter, move_to_garden, remind, set_name
 app = Flask(__name__)
 SECRET = hashlib.sha256(TOKEN.encode()).hexdigest()
 init_db()
 
 def current_user():
-    # перевіряємо, що запит справді прийшов із Telegram
     data = dict(parse_qsl(request.headers.get("X-Init-Data", "")))
     received = data.pop("hash", "")
     check = "\n".join(f"{k}={v}" for k, v in sorted(data.items()))
@@ -40,6 +39,21 @@ def api_letter():
     user_id = current_user()
     data = request.get_json(silent=True) or {}
     return jsonify(write_letter(user_id, str(data.get("text", ""))))
+
+@app.post("/api/name")
+def api_name():
+    user_id = current_user()
+    data = request.get_json(silent=True) or {}
+    return jsonify(set_name(user_id, str(data.get("text", ""))))
+
+@app.post("/api/move")
+def api_move():
+    return jsonify(move_to_garden(current_user()))
+
+@app.get("/remind")
+def api_remind():
+    remind()
+    return "ok"
 
 @app.post("/webhook")
 def webhook():
