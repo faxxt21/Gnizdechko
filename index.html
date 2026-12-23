@@ -27,10 +27,64 @@ button:disabled{background:#a8a47a;box-shadow:none}
 #grass{position:fixed;bottom:0;left:0;width:100%;height:130px}
 footer{padding-bottom:env(safe-area-inset-bottom)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.scene{position:fixed;left:0;width:100%;pointer-events:none}
+#sky{top:0;height:45%}
+#land{bottom:0;height:46%}
+#grass{z-index:1}
+#deco{position:fixed;bottom:0;left:0;width:100%;height:120px;z-index:1;pointer-events:none}
+main::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:360px;height:360px;margin:-200px 0 0 -180px;pointer-events:none;
+ background:radial-gradient(circle,#fff0a855,#b9e6c422 45%,transparent 70%);animation:breathe 4s ease-in-out infinite alternate}
+@keyframes breathe{from{opacity:.45;transform:scale(.9)}to{opacity:1;transform:scale(1.08)}}
+.spark{position:absolute;color:#fff1b0;font-style:normal;pointer-events:none;opacity:0;animation:twinkle 3.2s ease-in-out infinite}
+@keyframes twinkle{50%{opacity:1;transform:scale(1.2) rotate(30deg)}}
+.pop{position:fixed;z-index:3;font-style:normal;color:#ffe9a0;font-size:22px;pointer-events:none;animation:pop 1.3s ease-out forwards}
+@keyframes pop{to{transform:translate(var(--x),var(--y)) scale(.4);opacity:0}}
+#star{position:fixed;top:90px;left:-90px;width:80px;height:2px;pointer-events:none;background:linear-gradient(90deg,transparent,#fff8d0);opacity:0;animation:shoot 9s 2s linear infinite}
+@keyframes shoot{0%{transform:translate(0,0) rotate(18deg);opacity:1}14%{transform:translate(520px,170px) rotate(18deg);opacity:0}100%{opacity:0}}
+#lamps{display:flex;justify-content:center;gap:34px;margin-top:14px;border-top:2px solid #a9825a88}
+#lamps i{width:22px;height:28px;margin-top:9px;border-radius:9px 9px 12px 12px;background:#ffffff22;border-top:5px solid #a9825a;position:relative}
+#lamps i::before{content:"";position:absolute;left:10px;top:-14px;width:2px;height:10px;background:#a9825a}
+#lamps i.on{background:#ffd978;box-shadow:0 0 18px 4px #ffd97877}
+#egg,#pet{cursor:pointer;-webkit-tap-highlight-color:transparent}
+#knock{position:absolute;top:-28px;left:50%;width:240px;margin-left:-120px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s}
+#knock.show{opacity:1}
+main{position:relative}
+body{text-shadow:0 1px 4px #0d201d99}
+button{text-shadow:none}
+#sun,.day #moon,.day #stars,.day .fly,.day #star{display:none}
+.day #sun{display:inline}
+body.day{background:radial-gradient(circle at 50% 55%,#8fbf9f,#4f8c86 45%,#3d6d86)}
+.day #land path{fill:#4f8262}
+.day #land g path{fill:#2f604c}
+.winter #land path{fill:#7f9ea8}
+.winter #land g path{fill:#3d5f68}
+.winter #deco{display:none}
+#who:not(:empty){display:table;margin:8px auto 0;background:#16332fb3;border-radius:14px;padding:3px 12px}
+.autumn #land path{fill:#6b5a3c}
+.autumn #land g path{fill:#4a4530}
+.autumn #sky g[fill="#6f9a68"]{fill:#d0904e}
+.winter #sky g[fill="#6f9a68"]{fill:#cfe3e6}
+.fall{position:fixed;top:-20px;z-index:1;pointer-events:none;will-change:transform;animation:fall linear infinite}
+@keyframes fall{to{transform:translate3d(40px,105vh,0) rotate(300deg)}}
+#lamps{gap:7px;width:max-content;margin-left:auto;margin-right:auto}
 </style>
 </head>
 <body>
-<header><h1>Гніздечко</h1><p id="days"></p></header>
+<svg class="scene" id="sky" viewBox="0 0 400 360" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+ <g id="moon"><circle cx="328" cy="132" r="44" fill="#fff3c4" opacity=".12"/>
+ <path d="M338 104a30 30 0 1 0 18 48 25 25 0 0 1-18-48Z" fill="#fbefbd"/></g>
+ <g id="sun"><circle cx="328" cy="132" r="42" fill="#ffe59a" opacity=".3"/><circle cx="328" cy="132" r="25" fill="#ffe08a"/></g>
+ <g id="stars" fill="#f3f0df" opacity=".7"><circle cx="40" cy="130" r="2"/><circle cx="92" cy="178" r="1.5"/><circle cx="270" cy="190" r="1.5"/><circle cx="370" cy="232" r="2"/><circle cx="26" cy="252" r="1.5"/><circle cx="130" cy="112" r="1.2"/></g>
+ <path d="M-10 20Q55 45 88 100" fill="none" stroke="#50714f" stroke-width="3"/>
+ <g fill="#6f9a68"><ellipse cx="22" cy="42" rx="15" ry="7" transform="rotate(60 22 42)"/><ellipse cx="48" cy="38" rx="15" ry="7" transform="rotate(-20 48 38)"/><ellipse cx="54" cy="72" rx="14" ry="6" transform="rotate(80 54 72)"/><ellipse cx="80" cy="70" rx="14" ry="6" transform="rotate(-5 80 70)"/><ellipse cx="90" cy="112" rx="13" ry="6" transform="rotate(65 90 112)"/></g>
+</svg>
+<svg class="scene" id="land" viewBox="0 0 400 320" preserveAspectRatio="none" aria-hidden="true">
+ <path d="M0 110Q100 40 210 105T400 80V320H0Z" fill="#2b5348" opacity=".7"/>
+ <g fill="#1f423a"><path d="M25 135l20-70 20 70ZM55 145l16-52 16 52ZM320 130l22-78 22 78ZM358 140l16-55 16 55Z"/></g>
+ <path d="M0 175Q120 125 240 180T400 160V320H0Z" fill="#284b3e"/>
+</svg>
+<div id="star" aria-hidden="true"></div>
+<header><h1>Гніздечко</h1><p id="days"></p><div id="lamps" aria-hidden="true"></div></header>
 <main>
  <svg id="egg" viewBox="0 0 200 240" role="img" aria-label="Яйце">
   <defs><radialGradient id="g" cx=".38" cy=".32"><stop stop-color="#fffdf2"/><stop offset="1" stop-color="#d9cfae"/></radialGradient></defs>
@@ -41,18 +95,41 @@ footer{padding-bottom:env(safe-area-inset-bottom)}
   </g>
  </svg>
  <div id="pet"></div>
+ <div id="knock" aria-live="polite"></div>
  <svg id="nest" viewBox="0 0 270 80" fill="none" stroke-linecap="round" stroke-width="7">
   <path d="M10 25Q135 90 260 22M22 40Q130 105 248 40M5 35Q140 55 265 32" stroke="#a9825a"/><path d="M30 28Q150 85 240 55M45 62Q140 40 252 28" stroke="#c9a474"/>
  </svg>
 </main>
 <footer><button id="btn">Зігріти</button><p id="who"></p></footer>
 <svg id="grass" viewBox="0 0 400 130" preserveAspectRatio="none"></svg>
+<svg id="deco" viewBox="0 0 400 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
 <script>
 const $ = id => document.getElementById(id);
 const tg = window.Telegram?.WebApp;
 tg?.ready(); tg?.expand();
 const demo = !tg?.initData;   // відкрито просто в браузері
-let s = {paired:true, days:1, need:3, me:false, partner:true, pet:null};
+// час і пора року беруться з телефона; у демо можна задати ?hour=12&month=4
+const q = new URLSearchParams(location.search), now = new Date();
+const hour = +(q.get("hour") ?? now.getHours()), month = +(q.get("month") ?? now.getMonth() + 1);
+const season = ["winter","spring","summer","autumn"][Math.floor(month % 12 / 3)];
+const day = hour >= 7 && hour < 19;
+document.body.classList.add(season);
+if (day) document.body.classList.add("day");
+const LOOK = {
+  winter: {grass:["#a9c6c4","#d6e8e6"], fall:["❄"], color:"#ffffff"},
+  spring: {grass:["#74a862","#4f8a57"], fall:["✿"], color:"#f6cfe0"},
+  summer: {grass:["#5f8a5a","#3f6b4c"], fall: day ? ["🦋"] : [], color:"#ffffff"},
+  autumn: {grass:["#b98a4a","#8a6a3c"], fall:["🍂","🍁"], color:"#e8a35c"},
+}[season];
+for (let i = 0; i < (LOOK.fall.length ? (season === "summer" ? 4 : 14) : 0); i++) {
+  const e = document.createElement("i");
+  e.className = "fall"; e.textContent = LOOK.fall[i % LOOK.fall.length];
+  const t = 9 + Math.random() * 8;
+  e.style.cssText = `left:${Math.random()*95}%;color:${LOOK.color};font-style:normal;font-size:${11 + Math.random()*9}px;animation-duration:${t}s;animation-delay:-${Math.random()*t}s`;
+  document.body.append(e);
+}
+let s = {paired:true, days:1, need:3, me:false, partner:true, pet:null, stage:null};
+if (q.has("days")) s = {paired:true, days:+q.get("days"), need:7, me:false, partner:false, pet:"🦊✨ Кіцуне", stage:0};
 
 for (let i = 0; i < 12; i++) {
   const f = document.createElement("i");
@@ -62,11 +139,61 @@ for (let i = 0; i < 12; i++) {
 }
 for (let x = 0; x < 400; x += 6) {
   const h = 30 + Math.random()*75, b = Math.random()*24 - 12;
-  $("grass").innerHTML += `<path d="M${x} 130Q${x+3} ${130-h/2} ${x+b} ${130-h}Q${x+10} ${130-h/2} ${x+9} 130" fill="${x%12?'#5f8a5a':'#3f6b4c'}"/>`;
+  $("grass").innerHTML += `<path d="M${x} 130Q${x+3} ${130-h/2} ${x+b} ${130-h}Q${x+10} ${130-h/2} ${x+9} 130" fill="${LOOK.grass[x%12?0:1]}"/>`;
+}
+
+// квіти й грибочки по краях, щоб не закривати кнопку
+[[18,62,"#f3d6e4"],[46,88,"#fbefbd"],[68,104,"#cfd8ff"],[340,100,"#f3d6e4"],[383,58,"#cfd8ff"]].forEach(([x,y,c]) => {
+  $("deco").innerHTML += `<path d="M${x} 120Q${x-6} ${y+25} ${x} ${y}" fill="none" stroke="#7ba86c" stroke-width="3"/>`
+    + [0,72,144,216,288].map(a => `<ellipse cx="${x}" cy="${y-7}" rx="4.5" ry="7" fill="${c}" transform="rotate(${a} ${x} ${y})"/>`).join("")
+    + `<circle cx="${x}" cy="${y}" r="4" fill="#f4c95d"/>`;
+});
+[[362,96,1],[30,104,.7]].forEach(([x,y,k]) => {
+  $("deco").innerHTML += `<g transform="translate(${x} ${y}) scale(${k})"><rect x="-6" width="12" height="24" rx="5" fill="#efe6cc"/>
+    <path d="M-22 4Q0-32 22 4Z" fill="#c9735f"/><g fill="#f7ecd2"><circle cx="-7" cy="-7" r="3"/><circle cx="6" cy="-10" r="2.5"/></g></g>`;
+});
+
+// іскорки навколо яйця
+[[8,22,0],[86,14,.8],[14,68,1.6],[90,60,2.2],[28,4,2.7],[76,86,1.1]].forEach(([x,y,d], i) => {
+  const e = document.createElement("i");
+  e.className = "spark"; e.textContent = "✦";
+  e.style.cssText = `left:${x}%;top:calc(30% + ${y * 3}px);animation-delay:${d}s;font-size:${i % 2 ? 14 : 22}px`;
+  document.body.append(e);
+});
+function burst() {
+  const r = $(s.pet ? "pet" : "egg").getBoundingClientRect();
+  for (let i = 0; i < 16; i++) {
+    const e = document.createElement("i"), a = i / 16 * Math.PI * 2;
+    e.className = "pop"; e.textContent = i % 4 ? "✦" : "♥";
+    e.style.cssText = `left:${r.left + r.width/2}px;top:${r.top + r.height/2}px;--x:${Math.cos(a)*150}px;--y:${Math.sin(a)*170}px`;
+    document.body.append(e);
+    setTimeout(() => e.remove(), 1300);
+  }
+}
+
+// торкання яйця чи тваринки
+let knockTimer;
+function touch() {
+  const egg = $("egg");
+  egg.classList.remove("warm"); void egg.offsetWidth; egg.classList.add("warm");
+  const words = s.pet ? ["🤍", "Мрр", "Привіт!"] : ["Тук-тук…", "Хтось ворушиться", "Мурр…", "Тут тепло 🤍"];
+  $("knock").textContent = words[Math.floor(Math.random() * words.length)];
+  $("knock").classList.add("show");
+  clearTimeout(knockTimer);
+  knockTimer = setTimeout(() => $("knock").classList.remove("show"), 1600);
+  tg?.HapticFeedback?.impactOccurred("light");
+  if (s.pet) burst();
+}
+$("egg").onclick = $("pet").onclick = touch;
+
+function lamps() {
+  $("lamps").innerHTML = Array.from({length: s.need || 3},
+    (_, i) => `<i class="${i < (s.days || 0) ? "on" : ""}"></i>`).join("");
 }
 
 function show() {
-  $("btn").disabled = !s.paired || s.me || !!s.pet;
+  lamps();
+  $("btn").disabled = !s.paired || s.me;
   if (!s.paired) { $("days").textContent = "Напиши боту /start і запроси свою пару"; return; }
   document.querySelectorAll(".crack").forEach((c, i) =>
     c.style.display = i < Math.ceil(s.days / s.need * 3) ? "" : "none");
@@ -74,10 +201,12 @@ function show() {
     const cut = s.pet.indexOf(" ");
     $("egg").style.display = "none";
     $("pet").style.display = "block";
-    $("pet").textContent = s.pet.slice(0, cut);
-    $("days").textContent = "У вас живе " + s.pet.slice(cut + 1);
-    $("btn").hidden = true;
-    $("who").textContent = "";
+    $("pet").textContent = [...s.pet.slice(0, cut)][0];
+    const stage = ["малюк", "підліток", "дорослий"][s.stage];
+    $("pet").style.fontSize = [90, 120, 150][s.stage] + "px";
+    $("days").textContent = s.pet.slice(cut + 1) + ", " + stage + (s.stage < 2 ? `. До росту: ${s.need - s.days} дн.` : "");
+    $("btn").textContent = s.me ? "Сьогодні вже смачно" : "Погодувати";
+    $("who").textContent = s.partner ? "Твоя пара сьогодні вже подбала 🤍" : "Твоя пара ще не заходила";
     return;
   }
   $("days").textContent = `Спільних теплих днів: ${s.days} з ${s.need}`;
@@ -95,8 +224,9 @@ async function call(path, method = "GET") {
 
 $("btn").onclick = () => {
   $("egg").classList.remove("warm"); void $("egg").offsetWidth; $("egg").classList.add("warm");
+  burst();
   if (!demo) return call("/api/warm", "POST");
-  s.me = true; s.days++; show();
+  s.me = true; if (s.partner) s.days = Math.min(s.days + 1, s.need); show();
 };
 if (demo) show(); else { $("btn").disabled = true; call("/api/state"); }
 </script>
