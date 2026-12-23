@@ -1,0 +1,5 @@
+flask
+gunicorn
+pyTelegramBotAPI
+psycopg[binary]
+tzdata
