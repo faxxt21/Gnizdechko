@@ -97,6 +97,11 @@ input{width:100%;margin:8px 0;border:0;border-radius:12px;padding:10px;font:14px
 #history{white-space:pre-line;margin-bottom:14px}
 #pet.sad,#pet[class*=sad]{filter:grayscale(.6) brightness(.85)}
 #acts+#open,#open,#diary{margin:0 2px}
+#pet svg{display:block;margin:0 auto;overflow:visible}
+.eyes{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.tail{transform-origin:100px 165px;animation:wag 3s ease-in-out infinite alternate}
+@keyframes wag{from{transform:rotate(-4deg)}to{transform:rotate(5deg)}}
 </style>
 </head>
 <body>
@@ -130,11 +135,11 @@ input{width:100%;margin:8px 0;border:0;border-radius:12px;padding:10px;font:14px
   <path d="M10 25Q135 90 260 22M22 40Q130 105 248 40M5 35Q140 55 265 32" stroke="#a9825a"/><path d="M30 28Q150 85 240 55M45 62Q140 40 252 28" stroke="#c9a474"/>
  </svg>
 </main>
-<footer><div id="acts"></div><button id="open">💌 Листи</button> <button id="diary">📔 Щоденник</button><p id="who"></p></footer>
+<footer><div id="acts"></div><button id="open">Листи 💌</button> <button id="diary">Щоденник 📔</button><p id="who"></p></footer>
 <div id="book" class="panel" hidden><div>
  <div id="naming"><b>Ім’я улюбленця</b><input id="nick" maxlength="20"><button id="rename">Зберегти</button></div>
  <p id="history"></p>
- <button id="move">🏡 Переселити в садочок</button> <button id="shut">Закрити</button>
+ <button id="move">Переселити в садочок 🏡</button> <button id="shut">Закрити</button>
 </div></div>
 <div id="mail" class="panel" hidden><div><div>
  <b>Лист для тебе</b><p id="theirs"></p>
@@ -145,11 +150,90 @@ input{width:100%;margin:8px 0;border:0;border-radius:12px;padding:10px;font:14px
 <svg id="grass" viewBox="0 0 400 130" preserveAspectRatio="none"></svg>
 <svg id="deco" viewBox="0 0 400 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
 <script>
+const c = (x,y,r,f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const el = (x,y,rx,ry,f,a=0) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" transform="rotate(${a} ${x} ${y})"/>`;
+const path = (d,f,extra="") => `<path d="${d}" fill="${f}" ${extra}/>`;
+const line = (d,col,w) => path(d,"none",`stroke="${col}" stroke-width="${w}" stroke-linecap="round"`);
+const eyes = y => `<g class="eyes">${[76,124].map(x => el(x,y,9,11,"#2c3338")+c(x+3,y-4,3.5,"#fff")+c(x-3,y+4,1.6,"#fff")).join("")}</g>`;
+const cheeks = y => el(60,y,9,5,"#f4a6a6")+el(140,y,9,5,"#f4a6a6");
+const ART = {
+  "Хмарокіт": g => {
+    const fur="#dcebf8", dark="#a9c6e3";
+    let s = `<g class="tail">${line(g>1?"M145 165Q195 160 178 105":"M140 165Q175 165 165 140",dark,g>1?18:15)}</g>`;
+    s += el(100,g>1?155:158,g>2?48:g>1?40:31,g>1?35:29,fur);
+    s += path("M48 70L52 18L92 50Z",fur)+path("M152 70L148 18L108 50Z",fur)+path("M56 56L58 32L78 48Z","#f6c3d0")+path("M144 56L142 32L122 48Z","#f6c3d0");
+    s += el(100,95,62,54,fur)+eyes(92)+cheeks(112)+path("M95 108h10l-5 6Z","#e58fa5")+line("M88 120q6 6 12-2q6 8 12 2","#5d6b7a",2.5);
+    if (g>2) s += [62,80,100,120,138].map((x,i)=>c(x,146+(i%2)*6,17,"#fff")).join("")+c(100,58,6,"#ffe08a");
+    return s + el(78,184,15,9,"#fff")+el(122,184,15,9,"#fff");
+  },
+  "Мохожабка": g => {
+    const skin="#9fcb78", dark="#739e55";
+    let s = el(55,170,28,16,dark,-25)+el(145,170,28,16,dark,25)+el(100,130,g>1?66:58,g>1?56:48,skin)+el(100,153,38,27,"#e9f3c8");
+    s += c(72,78,26,skin)+c(128,78,26,skin)+`<g transform="translate(-4 -12)">${eyes(90)}</g>`;
+    s += cheeks(112)+line("M76 114Q100 136 124 114","#4f6b3c",3.5)+el(76,184,17,8,dark)+el(124,184,17,8,dark);
+    if (g>1) s += line("M100 82V56",dark,4)+el(112,54,15,8,"#6fae5c",-25)+el(89,62,11,6,"#6fae5c",30);
+    if (g>2) s += [[56,54],[144,54]].map(([x,y])=>[0,72,144,216,288].map(a=>`<ellipse cx="${x}" cy="${y-8}" rx="5" ry="8" fill="#f6cfe0" transform="rotate(${a} ${x} ${y})"/>`).join("")+c(x,y,5,"#f4c95d")).join("")+path("M146 130q20-34 40 0Z","#c9735f")+el(166,140,6,12,"#efe6cc")+c(160,121,3,"#fff");
+    return s;
+  },
+  "Кіцуне": g => {
+    const fur="#fbf3e6", red="#e8744f";
+    const angles = g===1 ? [50] : g===2 ? [-55,0,55] : [-100,-75,-50,-25,0,25,50,75,100];
+    let s = `<g class="tail">${angles.map(a=>`<g transform="rotate(${a} 100 160)">${path("M100 165C70 130 78 70 100 38C122 70 130 130 100 165Z",fur,'stroke="#e6d3bb" stroke-width="2"')}${path("M100 38Q89 55 85 72Q100 82 115 72Q111 55 100 38Z",red)}</g>`).join("")}</g>`;
+    s += el(100,g>1?157:161,g>1?37:29,g>1?33:28,fur,0).replace('/>',' stroke="#e6d3bb" stroke-width="2"/>');
+    s += path("M50 85L42 16L95 55Z",fur)+path("M150 85L158 16L105 55Z",fur)+path("M55 62L50 30L80 52Z",red)+path("M145 62L150 30L120 52Z",red);
+    s += path("M40 98Q45 48 100 48Q155 48 160 98Q140 140 100 146Q60 140 40 98Z",fur,'stroke="#e6d3bb" stroke-width="2"');
+    s += eyes(94)+cheeks(115)+el(100,115,6,4,"#3b3033")+line("M90 124q5 6 10-1q5 7 10 1","#7a5b55",2.5);
+    if (g>2) s += path("M100 55q10 14 0 22q-10-8 0-22Z",red)+[[24,70],[176,70]].map(([x,y])=>`<g class="eyes">${path(`M${x} ${y-18}q18 20 0 28q-18-8 0-28Z`,"#9fe6ff")}</g>`).join("");
+    return s + el(80,187,13,8,fur)+el(120,187,13,8,fur);
+  },
+};
+const nose = (f="#5b4a4a") => el(100,109,5,3.5,f)+line("M90 118q5 6 10 0q5 6 10 0","#6b5555",2.5);
+const beak = path("M87 106h26l-13 17Z","#f5a63c");
+const ears = (f,r=18) => c(55,52,r,f)+c(145,52,r,f)+c(55,52,r/2,"#f4b6bd")+c(145,52,r/2,"#f4b6bd");
+const tips = (f,i) => path("M46 82L38 14L94 52Z",f)+path("M154 82L162 14L106 52Z",f)+path("M52 62L47 29L78 49Z",i)+path("M148 62L153 29L122 49Z",i);
+const star = (x,y,r,f="#ffe08a") => path(`M${x} ${y-r}Q${x} ${y} ${x+r} ${y}Q${x} ${y} ${x} ${y+r}Q${x} ${y} ${x-r} ${y}Q${x} ${y} ${x} ${y-r}Z`,f);
+function body(g, o) {
+  const [rx,ry,y] = [[31,29,158],[40,35,155],[48,37,153]][g-1];
+  return (o.back||"") + el(100,y,rx,ry,o.fur) + (o.belly ? el(100,y+7,rx*.6,ry*.62,o.belly) : "")
+    + el(100,95,60,53,o.fur) + (o.face||"") + eyes(92) + cheeks(111) + (o.mouth ?? nose()) + (o.top||"")
+    + el(78,185,14,8,o.feet||o.fur) + el(122,185,14,8,o.feet||o.fur);
+}
+const wings = (f,g) => [1,-1].map(k=>`<g transform="translate(100 0) scale(${k} 1)">${path(g>1?"M30 140Q70 60 98 95Q82 100 88 120Q72 118 70 140Q55 132 30 140Z":"M30 140Q55 100 76 118Q62 122 66 138Q50 132 30 140Z",f)}</g>`).join("");
+Object.assign(ART, {
+  "Булкохом": g => body(g,{fur:"#f2c58a",belly:"#fff3df",back:ears("#f2c58a"),face:el(64,112,24,18,"#fff3df")+el(136,112,24,18,"#fff3df"),
+    top:(g>1?el(100,146,13,10,"#c98b4e"):"")+(g>2?path("M70 48Q100 5 130 48Z","#d99a55")+c(92,34,2.5,"#fff3df")+c(110,38,2.5,"#fff3df"):"")}),
+  "Крижинка": g => body(g,{fur:"#4d6f8f",belly:"#fff",feet:"#f5a63c",mouth:beak,back:el(52,150,11,28,"#4d6f8f",35)+el(148,150,11,28,"#4d6f8f",-35),
+    face:el(78,98,30,34,"#fff")+el(122,98,30,34,"#fff"),
+    top:(g>1?path("M58 132q42 24 84 0v16q-42 22-84 0Z","#e8707a"):"")+(g>2?path("M72 46L76 14L91 34L100 6L109 34L124 14L128 46Z","#bfefff"):"")}),
+  "Грибоїжак": g => body(g,{fur:"#f3ddbd",back:path("M24 150L12 122L32 110L14 82L42 76L36 46L66 52L72 22L98 42L120 18L136 48L166 40L160 74L188 80L170 106L190 126L170 152Z","#8a6247"),
+    top:[[100,40,1],...(g>1?[[52,58,.7]]:[]),...(g>2?[[148,56,.8]]:[])].map(([x,y,k])=>`<g transform="translate(${x} ${y}) scale(${k})">${el(0,4,7,12,"#efe6cc")}${path("M-24 0Q0-38 24 0Z","#d9715f")}${c(-7,-9,3,"#fff")}${c(8,-7,2.5,"#fff")}</g>`).join("")}),
+  "Пискля": g => body(g,{fur:"#ffe071",feet:"#f5a63c",mouth:beak,back:el(52,150,13,24,"#f7c948",40)+el(148,150,13,24,"#f7c948",-40),
+    top:line("M100 44q-6-20 8-28","#f7c948",6)+(g>1?line("M98 44q-18-12-20-20","#f7c948",6):"")+(g>2?path("M80 46L88 18L100 34L112 18L120 46Z","#e8707a"):"")}),
+  "Жаринка": g => body(g,{fur:"#ef8a45",belly:"#fff1dc",back:`<g class="tail">${path(g>1?"M128 175Q205 170 180 80Q165 120 125 140Z":"M122 175Q180 170 168 115Q155 140 118 150Z","#ef8a45")}${g>2?path("M180 80q18 22 2 40q-18-12-2-40Z","#ffd25a"):""}</g>`+tips("#ef8a45","#5b3a33"),
+    face:el(74,116,24,19,"#fff1dc")+el(126,116,24,19,"#fff1dc"),top:g>2?path("M100 48q12 16 0 26q-12-10 0-26Z","#ffd25a"):""}),
+  "Чорнильник": g => { const f="#9b87d6";
+    return [-3,-2,-1,1,2,3].slice(3-Math.min(g+1,3),3+Math.min(g+1,3)).map(k=>line(`M${100+k*14} 135q${k*6} 30 ${k*17} 45q${k*4} 8 ${k*9} 0`,f,15)).join("")
+      + el(100,95,62,g>1?60:54,f)+eyes(94)+cheeks(113)+line("M90 118q10 10 20 0","#4d3f78",3)
+      + (g>1?c(70,55,7,"#c3b5ee")+c(90,45,4,"#c3b5ee"):"") + (g>2?path("M118 45Q165 0 158 28Q152 48 122 54Z","#fff7e6")+line("M118 54L150 22","#8c7a6a",2):""); },
+  "Мушля": g => body(g,{fur:"#a9774f",belly:"#ecd2ae",back:ears("#a9774f",13)+`<g class="tail">${el(148,170,34,13,"#8a5d3c",-25)}</g>`,face:el(100,115,31,21,"#ecd2ae"),
+    top:(g>1?path("M80 160Q82 132 100 132Q118 132 120 160Z","#f6c3cf")+line("M100 158V138M90 156l4-16M110 156l-4-16","#d98a9c",2):"")+(g>2?c(72,48,8,"#fff")+c(88,40,9,"#fdeef2")+c(106,40,8,"#fff"):"")}),
+  "Сутінка": g => body(g,{fur:"#6d5a8c",belly:"#b7a6d1",back:wings("#53436f",g)+tips("#6d5a8c","#d9a3c4"),
+    mouth:nose()+path("M92 121l4 9l4-8Z","#fff"),top:g>2?path("M110 36a15 15 0 1 0 8 24a12 12 0 0 1-8-24Z","#ffe9a0"):""}),
+  "Зоряний дракончик": g => body(g,{fur:"#7fc6c0",belly:"#fdf0c4",back:wings("#b79ce0",g)+`<g class="tail">${line("M135 170q45 5 45-35","#7fc6c0",16)}${star(180,132,16)}</g>`+path("M62 60L48 18L86 46Z","#ffd66b")+path("M138 60L152 18L114 46Z","#ffd66b"),
+    top:(g>1?path("M88 45L100 20L112 45Z","#ffd66b"):"")+(g>2?star(30,60,14)+star(172,55,11)+star(100,152,10):"")}),
+  "Місячний олень": g => body(g,{fur:"#d8b592",belly:"#fbeedc",feet:"#7b5c48",back:el(40,80,24,11,"#d8b592",25)+el(160,80,24,11,"#d8b592",-25)
+      +[1,-1].map(k=>`<g transform="translate(100 0) scale(${k} 1)">${line(g>1?"M22 50Q30 20 52 8M28 30L14 10M40 18L62 26":"M22 48L32 24","#f4ead2",7)}</g>`).join(""),
+    top:c(70,62,4,"#fff")+c(130,62,4,"#fff")+(g>1?path("M104 52a11 11 0 1 0 6 18a9 9 0 0 1-6-18Z","#fff3bd"):"")+(g>2?[[48,8],[152,8],[38,28],[162,28]].map(([x,y])=>c(x,y,7,"#f6cfe0")+c(x,y,2.5,"#ffe08a")).join(""):"")}),
+  "Небесний кит": g => `<g class="tail">${path("M150 120Q185 110 180 70Q165 82 158 68Q150 100 135 110Z","#7aa7d9")}</g>`
+    + el(96,128,g>1?78:66,g>1?58:50,"#8fbbe8") + el(92,152,g>1?58:48,28,"#eaf4ff") + eyes(115) + cheeks(135) + line("M86 138q14 12 28 0","#3f5f85",3)
+    + el(30,150,20,10,"#7aa7d9",35) + el(164,156,20,10,"#7aa7d9",-35) + line("M96 70V52q-14-18-24 0M96 52q14-18 24 0","#cfe8ff",5)
+    + (g>1?[[40,180],[70,186],[125,186],[158,180]].map(([x,y])=>c(x,y,15,"#fff")).join(""):"") + (g>2?star(40,55,13)+star(160,40,16)+star(130,75,8):""),
+});
+const drawPet = (kind, stage) => ART[kind] && `<svg viewBox="0 0 200 200" width="${[170,205,240][stage-1]}" role="img" aria-label="${kind}">${ART[kind](stage)}</svg>`;
 const $ = id => document.getElementById(id);
 const tg = window.Telegram?.WebApp;
 tg?.ready(); tg?.expand();
-const demo = !tg?.initData;   // відкрито просто в браузері
-// час і пора року беруться з телефона; у демо можна задати ?hour=12&month=4
+const demo = !tg?.initData;
 const q = new URLSearchParams(location.search), now = new Date();
 const hour = +(q.get("hour") ?? now.getHours()), month = +(q.get("month") ?? now.getMonth() + 1);
 const season = ["winter","spring","summer","autumn"][Math.floor(month % 12 / 3)];
@@ -170,7 +254,7 @@ for (let i = 0; i < (LOOK.fall.length ? (season === "summer" ? 4 : 14) : 0); i++
   document.body.append(e);
 }
 let s = {paired:true, days:1, need:3, me:false, partner:true, pet:null, stage:null};
-if (q.has("days")) s = {paired:true, days:+q.get("days"), need:7, me:false, partner:false, pet:"🦊✨ Кіцуне", stage:0};
+if (q.has("days")) s = {paired:true, days:+q.get("days"), need:7, me:false, partner:false, pet:"Кіцуне 🦊✨", stage:0};
 
 for (let i = 0; i < 12; i++) {
   const f = document.createElement("i");
@@ -183,7 +267,6 @@ for (let x = 0; x < 400; x += 6) {
   $("grass").innerHTML += `<path d="M${x} 130Q${x+3} ${130-h/2} ${x+b} ${130-h}Q${x+10} ${130-h/2} ${x+9} 130" fill="${LOOK.grass[x%12?0:1]}"/>`;
 }
 
-// квіти й грибочки по краях, щоб не закривати кнопку
 [[18,62,"#f3d6e4"],[46,88,"#fbefbd"],[68,104,"#cfd8ff"],[340,100,"#f3d6e4"],[383,58,"#cfd8ff"]].forEach(([x,y,c]) => {
   $("deco").innerHTML += `<path d="M${x} 120Q${x-6} ${y+25} ${x} ${y}" fill="none" stroke="#7ba86c" stroke-width="3"/>`
     + [0,72,144,216,288].map(a => `<ellipse cx="${x}" cy="${y-7}" rx="4.5" ry="7" fill="${c}" transform="rotate(${a} ${x} ${y})"/>`).join("")
@@ -194,7 +277,6 @@ for (let x = 0; x < 400; x += 6) {
     <path d="M-22 4Q0-32 22 4Z" fill="#c9735f"/><g fill="#f7ecd2"><circle cx="-7" cy="-7" r="3"/><circle cx="6" cy="-10" r="2.5"/></g></g>`;
 });
 
-// іскорки навколо яйця
 [[8,22,0],[86,14,.8],[14,68,1.6],[90,60,2.2],[28,4,2.7],[76,86,1.1]].forEach(([x,y,d], i) => {
   const e = document.createElement("i");
   e.className = "spark"; e.textContent = "✦";
@@ -212,11 +294,10 @@ function burst() {
   }
 }
 
-// торкання яйця чи тваринки
 let knockTimer;
 function touch() {
   react(s.pet ? "hug" : "warm");
-  const words = s.pet ? ["🤍", "Мрр", "Привіт!"] : ["Тук-тук…", "Хтось ворушиться", "Мурр…", "Тут тепло 🤍"];
+  const words = s.pet ? ["🤍", "Привіт!"] : ["Тук-тук…", "Хтось ворушиться", "Тут тепло"];
   $("knock").textContent = words[Math.floor(Math.random() * words.length)];
   $("knock").classList.add("show");
   clearTimeout(knockTimer);
@@ -231,7 +312,6 @@ function lamps() {
     (_, i) => `<i class="${i < (s.days || 0) ? "on" : ""}"></i>`).join("");
 }
 
-// реакція на кожну дію: [рух, значки]
 const REACT = {
   warm:["sway",["🔥","🧡"]], sing:["sway",["🎵","🎶"]], stroke:["munch",["🤍","✨"]],
   milk:["munch",["🍼","💛"]], bath:["shake",["🫧","💧"]], sleep:["nap",["💤","🌙"]],
@@ -258,10 +338,10 @@ function diary() {
   $("naming").hidden = !s.stage;
   $("nick").value = s.petName || "";
   const lines = [`Теплих днів разом: ${s.total || 0}`, ...(s.log || []).map(([what, d]) => `${what}: ${d.split("-").reverse().join(".")}`)];
-  lines.push("", "🏡 Садочок:", ...(s.garden?.length ? s.garden.map(([pet, name]) => name ? `${pet} ${name}` : pet) : ["поки порожній"]));
+  lines.push("", "Садочок 🏡:", ...(s.garden?.length ? s.garden.map(([pet, name]) => name ? `${pet} ${name}` : pet) : ["поки порожній"]));
   $("history").textContent = lines.join("\n");
   $("move").hidden = s.stage !== 3;
-  $("move").textContent = s.moveAsked ? "🏡 Погодитися на переселення" : "🏡 Переселити в садочок";
+  $("move").textContent = s.moveAsked ? "Погодитися на переселення 🏡" : "Переселити в садочок 🏡";
 }
 
 function show() {
@@ -275,7 +355,8 @@ function show() {
   $("pet").style.display = s.pet ? "block" : "none";
   if (s.pet) {
     const cut = s.pet.indexOf(" ");
-    $("pet").textContent = [...s.pet.slice(0, cut)][0];
+    const art = drawPet(s.pet.slice(cut + 1), s.stage);
+    if (art) $("pet").innerHTML = art; else $("pet").textContent = [...s.pet.slice(0, cut)][0];
     $("pet").style.fontSize = [90, 120, 150][s.stage - 1] + "px";
     $("days").textContent = `${s.petName || s.pet.slice(cut + 1)}, ${s.name}` + (s.stage < 3 ? `: ${s.days} з ${s.need}` : "");
   } else $("days").textContent = `Теплих днів поспіль: ${s.days} з ${s.need}`;
@@ -292,9 +373,9 @@ function show() {
     $("acts").append(b);
   });
   $("pet").style.filter = s.sad ? "grayscale(.6) brightness(.85)" : "";
-  $("who").textContent = s.sad ? "🥺 Малюк скучив за вами" : s.partner ? "Твоя пара сьогодні вже подбала 🤍" : "Твоя пара ще не заходила";
+  $("who").textContent = s.sad ? "Малюк скучив за вами 🥺" : s.partner ? "Твоя пара сьогодні вже подбала 🤍" : "Твоя пара ще не заходила";
   $("theirs").textContent = s.letters.partner || "Поки що порожньо";
-  $("open").textContent = s.letters.partner ? "💌 Тобі лист!" : "💌 Листи";
+  $("open").textContent = s.letters.partner ? "Тобі лист! 💌" : "Листи 💌";
 }
 
 async function call(path, options = {}) {
@@ -317,7 +398,7 @@ $("rename").onclick = async () => {
   if (!text) return;
   if (demo) { s.petName = text; show(); }
   const ok = demo || await call("/api/name", {method: "POST", body: JSON.stringify({text})});
-  $("rename").textContent = ok ? "Збережено ✓" : "Не вийшло, ще раз";
+  $("rename").textContent = ok ? "Збережено" : "Не вийшло, ще раз";
 };
 $("move").onclick = async () => {
   if (demo) return;
@@ -333,16 +414,16 @@ $("save").onclick = async () => {
   const text = $("text").value;
   if (demo) s.letters.mine = text;
   const ok = demo || await call("/api/letter", {method: "POST", body: JSON.stringify({text})});
-  $("save").textContent = ok ? "Збережено ✓" : "Не вийшло, ще раз";
+  $("save").textContent = ok ? "Збережено" : "Не вийшло, ще раз";
 };
 
 if (demo) {
   const n = +(q.get("stage") ?? 0);
   s = {paired: true, stage: n, name: ["яйце","малюк","підліток","дорослий"][n], days: 2, need: [5,12,24,24][n],
-       pet: n ? "🦊✨ Кіцуне" : null, partner: true, letters: {mine: "", partner: "Обіймаю 🤍"},
+       pet: n ? "Кіцуне 🦊✨" : null, partner: true, letters: {mine: "", partner: "Обіймаю 🤍"},
        actions: [["warm","sing","stroke"],["milk","bath","sleep"],["feed","play","teach"],["treat","walk","hug"]][n]
-         .map((k, i) => [k, [["🔥 Зігріти","🎵 Заспівати","🤲 Погладити"],["🍼 Погодувати","🫧 Скупати","🌙 Вкласти спати"],
-           ["🍓 Погодувати","⚽ Погратися","📖 Навчити"],["🍲 Пригостити","🧭 Прогулятися","🤗 Обійняти"]][n][i], false])};
+         .map((k, i) => [k, [["Зігріти 🔥","Заспівати 🎵","Погладити 🤲"],["Погодувати 🍼","Скупати 🫧","Вкласти спати 🌙"],
+           ["Погодувати 🍓","Погратися ⚽","Навчити 📖"],["Пригостити 🍲","Прогулятися 🧭","Обійняти 🤗"]][n][i], false])};
   show();
 } else call("/api/state");
 </script>
