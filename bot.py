@@ -17,20 +17,20 @@ DAYS_TO_HATCH = 5  # поспіль
 NEED = (DAYS_TO_HATCH, 12, 24, 24)
 STAGES = ("яйце", "малюк", "підліток", "дорослий")
 ACTIONS = (
-    (("warm", "🔥 Зігріти"), ("sing", "🎵 Заспівати"), ("stroke", "🤲 Погладити")),
-    (("milk", "🍼 Погодувати"), ("bath", "🫧 Скупати"), ("sleep", "🌙 Вкласти спати")),
-    (("feed", "🍓 Погодувати"), ("play", "⚽ Погратися"), ("teach", "📖 Навчити")),
-    (("treat", "🍲 Пригостити"), ("walk", "🧭 Прогулятися"), ("hug", "🤗 Обійняти")),
+    (("warm", "Зігріти 🔥"), ("sing", "Заспівати 🎵"), ("stroke", "Погладити 🤲")),
+    (("milk", "Погодувати 🍼"), ("bath", "Скупати 🫧"), ("sleep", "Вкласти спати 🌙")),
+    (("feed", "Погодувати 🍓"), ("play", "Погратися ⚽"), ("teach", "Навчити 📖")),
+    (("treat", "Пригостити 🍲"), ("walk", "Прогулятися 🧭"), ("hug", "Обійняти 🤗")),
 )
 
 PETS = {
-    "cloud_cat": ("🐱 Хмарокіт", 10), "moss_frog": ("🐸 Мохожабка", 10),
-    "bun_hamster": ("🐹 Булкохом", 10), "ice_penguin": ("🐧 Крижинка", 10),
-    "mush_hedgehog": ("🦔 Грибоїжак", 10), "chick": ("🐥 Пискля", 10),
-    "ember_fox": ("🦊 Жаринка", 7), "ink_octopus": ("🐙 Чорнильник", 7),
-    "shell_otter": ("🦦 Мушля", 7), "dusk_bat": ("🦇 Сутінка", 7),
-    "star_dragon": ("🐉 Зоряний дракончик", 3), "moon_deer": ("🦌 Місячний олень", 3),
-    "sky_whale": ("🐋 Небесний кит", 3), "kitsune": ("🦊✨ Кіцуне", 3),
+    "cloud_cat": ("Хмарокіт", 10), "moss_frog": ("Мохожабка", 10),
+    "bun_hamster": ("Булкохом", 10), "ice_penguin": ("Крижинка", 10),
+    "mush_hedgehog": ("Грибоїжак", 10), "chick": ("Пискля", 10),
+    "ember_fox": ("Жаринка", 7), "ink_octopus": ("Чорнильник", 7),
+    "shell_otter": ("Мушля", 7), "dusk_bat": ("Сутінка", 7),
+    "star_dragon": ("Зоряний дракончик", 3), "moon_deer": ("Місячний олень", 3),
+    "sky_whale": ("Небесний кит", 3), "kitsune": ("Кіцуне", 3),
 }
 
 URL = os.environ.get("RENDER_EXTERNAL_URL", "").rstrip("/")
@@ -213,7 +213,7 @@ def write_letter(user_id, text):
               (pair_id, user_id, text, int(time.time())))
         if not old:
             bot.send_message(user2 if user_id == user1 else user1,
-                             "💌 У гніздечку на тебе чекає лист", reply_markup=open_button())
+                             "У гніздечку на тебе чекає лист 💌", reply_markup=open_button())
     return state(user_id)
 
 def set_name(user_id, text):
