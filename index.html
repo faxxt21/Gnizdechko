@@ -137,11 +137,12 @@ input{width:100%;margin:8px 0;border:0;border-radius:12px;padding:10px;font:14px
 </main>
 <footer><div id="acts"></div><button id="open">Листи 💌</button> <button id="diary">Щоденник 📔</button><p id="who"></p></footer>
 <div id="book" class="panel" hidden><div>
+ <b>Мої гнізда</b><p id="nests"></p><button id="add">Ще одне ➕</button> <button id="leave">Вийти з гнізда 🚪</button><p id="invite"></p>
  <div id="naming"><b>Ім’я улюбленця</b><input id="nick" maxlength="20"><button id="rename">Зберегти</button></div>
  <p id="history"></p>
  <button id="move">Переселити в садочок 🏡</button> <button id="shut">Закрити</button>
 </div></div>
-<div id="mail" class="panel" hidden><div><div>
+<div id="mail" class="panel" hidden><div>
  <b>Лист для тебе</b><p id="theirs"></p>
  <b>Твій лист</b><textarea id="text" maxlength="500" placeholder="Напиши щось тепле…"></textarea>
  <small>Зникає через 24 години після останньої зміни</small>
@@ -150,6 +151,7 @@ input{width:100%;margin:8px 0;border:0;border-radius:12px;padding:10px;font:14px
 <svg id="grass" viewBox="0 0 400 130" preserveAspectRatio="none"></svg>
 <svg id="deco" viewBox="0 0 400 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
 <script>
+// намальовані істоти: stage 1 малюк, 2 підліток, 3 дорослий
 const c = (x,y,r,f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
 const el = (x,y,rx,ry,f,a=0) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" transform="rotate(${a} ${x} ${y})"/>`;
 const path = (d,f,extra="") => `<path d="${d}" fill="${f}" ${extra}/>`;
@@ -187,6 +189,7 @@ const ART = {
     return s + el(80,187,13,8,fur)+el(120,187,13,8,fur);
   },
 };
+// спільна основа: позаду, тільце, голова, мордочка, лапки
 const nose = (f="#5b4a4a") => el(100,109,5,3.5,f)+line("M90 118q5 6 10 0q5 6 10 0","#6b5555",2.5);
 const beak = path("M87 106h26l-13 17Z","#f5a63c");
 const ears = (f,r=18) => c(55,52,r,f)+c(145,52,r,f)+c(55,52,r/2,"#f4b6bd")+c(145,52,r/2,"#f4b6bd");
@@ -233,7 +236,8 @@ const drawPet = (kind, stage) => ART[kind] && `<svg viewBox="0 0 200 200" width=
 const $ = id => document.getElementById(id);
 const tg = window.Telegram?.WebApp;
 tg?.ready(); tg?.expand();
-const demo = !tg?.initData;
+const demo = !tg?.initData;   // відкрито просто в браузері
+// час і пора року беруться з телефона; у демо можна задати ?hour=12&month=4
 const q = new URLSearchParams(location.search), now = new Date();
 const hour = +(q.get("hour") ?? now.getHours()), month = +(q.get("month") ?? now.getMonth() + 1);
 const season = ["winter","spring","summer","autumn"][Math.floor(month % 12 / 3)];
@@ -254,7 +258,7 @@ for (let i = 0; i < (LOOK.fall.length ? (season === "summer" ? 4 : 14) : 0); i++
   document.body.append(e);
 }
 let s = {paired:true, days:1, need:3, me:false, partner:true, pet:null, stage:null};
-if (q.has("days")) s = {paired:true, days:+q.get("days"), need:7, me:false, partner:false, pet:"Кіцуне 🦊✨", stage:0};
+if (q.has("days")) s = {paired:true, days:+q.get("days"), need:7, me:false, partner:false, pet:"Кіцуне", stage:0};
 
 for (let i = 0; i < 12; i++) {
   const f = document.createElement("i");
@@ -267,6 +271,7 @@ for (let x = 0; x < 400; x += 6) {
   $("grass").innerHTML += `<path d="M${x} 130Q${x+3} ${130-h/2} ${x+b} ${130-h}Q${x+10} ${130-h/2} ${x+9} 130" fill="${LOOK.grass[x%12?0:1]}"/>`;
 }
 
+// квіти й грибочки по краях, щоб не закривати кнопку
 [[18,62,"#f3d6e4"],[46,88,"#fbefbd"],[68,104,"#cfd8ff"],[340,100,"#f3d6e4"],[383,58,"#cfd8ff"]].forEach(([x,y,c]) => {
   $("deco").innerHTML += `<path d="M${x} 120Q${x-6} ${y+25} ${x} ${y}" fill="none" stroke="#7ba86c" stroke-width="3"/>`
     + [0,72,144,216,288].map(a => `<ellipse cx="${x}" cy="${y-7}" rx="4.5" ry="7" fill="${c}" transform="rotate(${a} ${x} ${y})"/>`).join("")
@@ -277,6 +282,7 @@ for (let x = 0; x < 400; x += 6) {
     <path d="M-22 4Q0-32 22 4Z" fill="#c9735f"/><g fill="#f7ecd2"><circle cx="-7" cy="-7" r="3"/><circle cx="6" cy="-10" r="2.5"/></g></g>`;
 });
 
+// іскорки навколо яйця
 [[8,22,0],[86,14,.8],[14,68,1.6],[90,60,2.2],[28,4,2.7],[76,86,1.1]].forEach(([x,y,d], i) => {
   const e = document.createElement("i");
   e.className = "spark"; e.textContent = "✦";
@@ -294,10 +300,11 @@ function burst() {
   }
 }
 
+// торкання яйця чи тваринки
 let knockTimer;
 function touch() {
   react(s.pet ? "hug" : "warm");
-  const words = s.pet ? ["🤍", "Привіт!"] : ["Тук-тук…", "Хтось ворушиться", "Тут тепло"];
+  const words = s.pet ? ["🤍", "Мрр", "Привіт!"] : ["Тук-тук…", "Хтось ворушиться", "Мурр…", "Тут тепло 🤍"];
   $("knock").textContent = words[Math.floor(Math.random() * words.length)];
   $("knock").classList.add("show");
   clearTimeout(knockTimer);
@@ -312,6 +319,7 @@ function lamps() {
     (_, i) => `<i class="${i < (s.days || 0) ? "on" : ""}"></i>`).join("");
 }
 
+// реакція на кожну дію: [рух, значки]
 const REACT = {
   warm:["sway",["🔥","🧡"]], sing:["sway",["🎵","🎶"]], stroke:["munch",["🤍","✨"]],
   milk:["munch",["🍼","💛"]], bath:["shake",["🫧","💧"]], sleep:["nap",["💤","🌙"]],
@@ -335,10 +343,20 @@ function react(key) {
 }
 
 function diary() {
+  $("leave").textContent = "Вийти з гнізда 🚪";
+  $("invite").textContent = "";
+  $("nests").innerHTML = "";
+  (s.nests || []).forEach(([id, name, active]) => {
+    const b = document.createElement("button");
+    b.textContent = (active ? "✓ " : "") + name;
+    b.style.margin = "4px";
+    b.onclick = async () => { if (await call("/api/nest/" + id, {method: "POST"})) diary(); };
+    $("nests").append(b);
+  });
   $("naming").hidden = !s.stage;
   $("nick").value = s.petName || "";
   const lines = [`Теплих днів разом: ${s.total || 0}`, ...(s.log || []).map(([what, d]) => `${what}: ${d.split("-").reverse().join(".")}`)];
-  lines.push("", "Садочок 🏡:", ...(s.garden?.length ? s.garden.map(([pet, name]) => name ? `${pet} ${name}` : pet) : ["поки порожній"]));
+  lines.push("", "Садочок: 🏡", ...(s.garden?.length ? s.garden.map(([pet, name]) => name ? `${pet} ${name}` : pet) : ["поки порожній"]));
   $("history").textContent = lines.join("\n");
   $("move").hidden = s.stage !== 3;
   $("move").textContent = s.moveAsked ? "Погодитися на переселення 🏡" : "Переселити в садочок 🏡";
@@ -354,15 +372,15 @@ function show() {
   $("egg").style.display = s.pet ? "none" : "";
   $("pet").style.display = s.pet ? "block" : "none";
   if (s.pet) {
-    const cut = s.pet.indexOf(" ");
-    const art = drawPet(s.pet.slice(cut + 1), s.stage);
-    if (art) $("pet").innerHTML = art; else $("pet").textContent = [...s.pet.slice(0, cut)][0];
+    const kind = s.pet.replace(/^[^А-ЯІЇЄҐ]+/, "");
+    const art = drawPet(kind, s.stage);
+    if (art) $("pet").innerHTML = art; else $("pet").textContent = kind;
     $("pet").style.fontSize = [90, 120, 150][s.stage - 1] + "px";
-    $("days").textContent = `${s.petName || s.pet.slice(cut + 1)}, ${s.name}` + (s.stage < 3 ? `: ${s.days} з ${s.need}` : "");
+    $("days").textContent = `${s.petName || kind}, ${s.name}` + (s.stage < 3 ? `: ${s.days} з ${s.need}` : "");
   } else $("days").textContent = `Теплих днів поспіль: ${s.days} з ${s.need}`;
   s.actions.forEach(([key, label, done]) => {
     const b = document.createElement("button");
-    b.textContent = done ? "✓ " + label.slice(label.indexOf(" ") + 1) : label;
+    b.textContent = done ? "✓ " + label.slice(0, label.lastIndexOf(" ")) : label;
     b.disabled = done;
     b.onclick = () => {
       react(key);
@@ -392,13 +410,24 @@ $("diary").onclick = async () => {
   if (!demo) await call("/api/state");
   diary(); $("rename").textContent = "Зберегти"; $("book").hidden = false;
 };
+$("add").onclick = async () => {
+  if (demo || !await call("/api/nest/new", {method: "POST"})) return;
+  if (!s.invite) { $("invite").textContent = "Можна мати не більше 3 гнізд"; return; }
+  $("invite").textContent = s.invite;
+  tg.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(s.invite));
+};
+$("leave").onclick = async () => {
+  if (demo) return;
+  if (!$("leave").textContent.startsWith("Точно")) { $("leave").textContent = "Точно вийти? Натисни ще раз"; return; }
+  if (await call("/api/nest/leave", {method: "POST"})) { if (s.paired) diary(); else $("book").hidden = true; }
+};
 $("shut").onclick = () => $("book").hidden = true;
 $("rename").onclick = async () => {
   const text = $("nick").value.trim();
   if (!text) return;
   if (demo) { s.petName = text; show(); }
   const ok = demo || await call("/api/name", {method: "POST", body: JSON.stringify({text})});
-  $("rename").textContent = ok ? "Збережено" : "Не вийшло, ще раз";
+  $("rename").textContent = ok ? "Збережено ✓" : "Не вийшло, ще раз";
 };
 $("move").onclick = async () => {
   if (demo) return;
@@ -414,13 +443,13 @@ $("save").onclick = async () => {
   const text = $("text").value;
   if (demo) s.letters.mine = text;
   const ok = demo || await call("/api/letter", {method: "POST", body: JSON.stringify({text})});
-  $("save").textContent = ok ? "Збережено" : "Не вийшло, ще раз";
+  $("save").textContent = ok ? "Збережено ✓" : "Не вийшло, ще раз";
 };
 
 if (demo) {
   const n = +(q.get("stage") ?? 0);
   s = {paired: true, stage: n, name: ["яйце","малюк","підліток","дорослий"][n], days: 2, need: [5,12,24,24][n],
-       pet: n ? "Кіцуне 🦊✨" : null, partner: true, letters: {mine: "", partner: "Обіймаю 🤍"},
+       pet: n ? "Кіцуне" : null, partner: true, letters: {mine: "", partner: "Обіймаю 🤍"},
        actions: [["warm","sing","stroke"],["milk","bath","sleep"],["feed","play","teach"],["treat","walk","hug"]][n]
          .map((k, i) => [k, [["Зігріти 🔥","Заспівати 🎵","Погладити 🤲"],["Погодувати 🍼","Скупати 🫧","Вкласти спати 🌙"],
            ["Погодувати 🍓","Погратися ⚽","Навчити 📖"],["Пригостити 🍲","Прогулятися 🧭","Обійняти 🤗"]][n][i], false])};
