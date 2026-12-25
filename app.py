@@ -5,7 +5,7 @@ import time
 from urllib.parse import parse_qsl
 import telebot
 from flask import Flask, abort, jsonify, request, send_file
-from bot import BASE, TOKEN, URL, bot, init_db, act, state, types, write_letter, move_to_garden, remind, set_name
+from bot import BASE, TOKEN, URL, bot, init_db, act, state, types, write_letter, choose, invite_link, leave_nest, open_nests, remember, move_to_garden, remind, set_name
 app = Flask(__name__)
 SECRET = hashlib.sha256(TOKEN.encode()).hexdigest()
 init_db()
@@ -20,7 +20,9 @@ def current_user():
         abort(403)
     if time.time() - int(data["auth_date"]) > 86400:
         abort(403)
-    return json.loads(data["user"])["id"]
+    user = json.loads(data["user"])
+    remember(user["id"], user.get("first_name", ""))
+    return user["id"]
 
 @app.get("/")
 def index():
@@ -54,6 +56,17 @@ def api_move():
 def api_remind():
     remind()
     return "ok"
+
+@app.post("/api/nest/<action>")
+def api_nest(action):
+    user_id = current_user()
+    if action == "new":
+        return jsonify(state(user_id) | {"invite": invite_link(user_id)})
+    if action == "leave":
+        return jsonify(leave_nest(user_id))
+    if action.isdigit() and int(action) in [n[0] for n in open_nests(user_id)]:
+        choose(user_id, int(action))
+    return jsonify(state(user_id))
 
 @app.post("/webhook")
 def webhook():
