@@ -5,16 +5,14 @@ import time
 from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
-
 import psycopg
 import telebot
 from telebot import types
-
 BASE = Path(__file__).parent
 TOKEN = os.environ["BOT_TOKEN"].strip()
 DB_URL = os.environ["DATABASE_URL"].strip()
-DAYS_TO_HATCH = 5  # поспіль
-NEED = (DAYS_TO_HATCH, 12, 24, 24)
+DAYS_TO_HATCH = 5 
+NEED = (DAYS_TO_HATCH, 12, 24, 24) 
 STAGES = ("яйце", "малюк", "підліток", "дорослий")
 ACTIONS = (
     (("warm", "Зігріти 🔥"), ("sing", "Заспівати 🎵"), ("stroke", "Погладити 🤲")),
@@ -32,7 +30,6 @@ PETS = {
     "star_dragon": ("Зоряний дракончик", 3), "moon_deer": ("Місячний олень", 3),
     "sky_whale": ("Небесний кит", 3), "kitsune": ("Кіцуне", 3),
 }
-
 URL = os.environ.get("RENDER_EXTERNAL_URL", "").rstrip("/")
 bot = telebot.TeleBot(TOKEN, threaded=False)
 
@@ -57,12 +54,57 @@ def init_db():
     query("ALTER TABLE pairs ADD COLUMN IF NOT EXISTS since TEXT")
     query("ALTER TABLE pairs ADD COLUMN IF NOT EXISTS pet_name TEXT")
     query("CREATE TABLE IF NOT EXISTS garden (pair_id INTEGER, pet TEXT, name TEXT, day TEXT)")
+    query("ALTER TABLE pairs ADD COLUMN IF NOT EXISTS closed INTEGER DEFAULT 0")
+    query("CREATE TABLE IF NOT EXISTS users (id BIGINT PRIMARY KEY, name TEXT, pair_id INTEGER)")
     query("CREATE TABLE IF NOT EXISTS reminders (pair_id INTEGER, day TEXT, UNIQUE (pair_id, day))")
 
+MAX_NESTS = 3
+COLS = "id, code, user1, user2, pet"
+
+def open_nests(user_id):
+    return query(f"SELECT {COLS} FROM pairs WHERE (user1 = ? OR user2 = ?) "
+                 "AND user2 IS NOT NULL AND closed = 0 ORDER BY id", (user_id, user_id))
+
 def find_pair(user_id):
-    rows = query("SELECT id, code, user1, user2, pet FROM pairs "
-                 "WHERE user1 = ? OR user2 = ?", (user_id, user_id))
-    return rows[0] if rows else None
+    nests = open_nests(user_id)
+    if not nests:
+        return None
+    row = query("SELECT pair_id FROM users WHERE id = ?", (user_id,))
+    return next((n for n in nests if row and n[0] == row[0][0]), nests[0])
+
+def remember(user_id, name):
+    query("INSERT INTO users (id, name) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name",
+          (user_id, name))
+
+def choose(user_id, pair_id):
+    query("INSERT INTO users (id, pair_id) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET pair_id = EXCLUDED.pair_id",
+          (user_id, pair_id))
+
+def partner_name(pair, user_id):
+    row = query("SELECT name FROM users WHERE id = ?", (pair[3] if user_id == pair[2] else pair[2],))
+    return row[0][0] if row and row[0][0] else "твоя пара"
+
+def note(user_id, pair_id, text):
+    pair = query(f"SELECT {COLS} FROM pairs WHERE id = ?", (pair_id,))[0]
+    bot.send_message(user_id, f"🪺 Гніздо з {partner_name(pair, user_id)}\n{text}", reply_markup=open_button())
+
+def invite_link(user_id):
+    if len(open_nests(user_id)) >= MAX_NESTS:
+        return None
+    rows = query("SELECT code FROM pairs WHERE user1 = ? AND user2 IS NULL AND closed = 0", (user_id,))
+    code = rows[0][0] if rows else secrets.token_urlsafe(8)
+    if not rows:
+        pet = random.choices(list(PETS), weights=[p[1] for p in PETS.values()])[0]
+        query("INSERT INTO pairs (code, user1, pet) VALUES (?, ?, ?)", (code, user_id, pet))
+    return f"https://t.me/{bot.get_me().username}?start={code}"
+
+def leave_nest(user_id):
+    pair = find_pair(user_id)
+    if pair:
+        query("UPDATE pairs SET closed = 1 WHERE id = ?", (pair[0],))
+        other = pair[3] if user_id == pair[2] else pair[2]
+        note(other, pair[0], "Твоя пара вийшла з гнізда. Ваш прогрес збережено 🤍")
+    return state(user_id)
 
 def shared_days(pair_id):
     return len(query("SELECT day FROM warms WHERE pair_id = ? "
@@ -73,42 +115,50 @@ def keyboard():
     kb.add("Зігріти", "Наше гніздечко")
     return kb
 
-def send_invite(chat_id, code):
-    link = f"https://t.me/{bot.get_me().username}?start={code}"
-    bot.send_message(chat_id, f"У тебе є яйце. Надішли це посилання своїй людині:\n{link}")
+def send_invite(user_id):
+    link = invite_link(user_id)
+    text = (f"Тебе чекає яйце 🥚 Надішли це посилання своїй людині:\n{link}" if link
+            else f"У тебе вже {MAX_NESTS} гнізда. Щоб створити нове, вийди з одного в щоденнику.")
+    bot.send_message(user_id, text)
 
-@bot.message_handler(commands=["start"])
+def join(user_id, code):
+    rows = query("SELECT id, user1 FROM pairs WHERE code = ? AND user2 IS NULL AND closed = 0", (code,))
+    if not rows:
+        return "Це запрошення вже не діє 🥲"
+    pair_id, owner = rows[0]
+    if owner == user_id:
+        return "Це твоє посилання. Надішли його іншій людині 🙂"
+    old = query("SELECT id, closed FROM pairs WHERE (user1 = ? AND user2 = ?) OR (user1 = ? AND user2 = ?)",
+                (owner, user_id, user_id, owner))
+    if old and not old[0][1]:
+        return "У вас із цією людиною вже є гніздо 🤍"
+    if len(open_nests(user_id)) >= MAX_NESTS or len(open_nests(owner)) >= MAX_NESTS:
+        return f"У когось із вас уже {MAX_NESTS} гнізда 🥲"
+    if old:  # колишнє гніздо оживає разом із прогресом
+        query("DELETE FROM pairs WHERE id = ?", (pair_id,))
+        pair_id = old[0][0]
+        query("UPDATE pairs SET closed = 0 WHERE id = ?", (pair_id,))
+    else:
+        query("UPDATE pairs SET user2 = ? WHERE id = ? AND user2 IS NULL", (user_id, pair_id))
+    for uid in (owner, user_id):
+        choose(uid, pair_id)
+        bot.send_message(uid, "Гніздечко готове 🪺 Дбайте про нього разом!", reply_markup=keyboard())
+    return None
+
+@bot.message_handler(commands=["start", "new"])
 def start(message):
     user_id = message.from_user.id
+    remember(user_id, message.from_user.first_name)
     parts = message.text.split()
-    pair = find_pair(user_id)
-
-    if len(parts) > 1 and (pair is None or pair[3] is None):
-        rows = query("SELECT id, user1, user2 FROM pairs WHERE code = ?", (parts[1],))
-        if not rows or rows[0][2] is not None:
-            bot.send_message(user_id, "Це запрошення вже не діє 🥲")
-            return
-        pair_id, owner, _ = rows[0]
-        if owner == user_id:
-            bot.send_message(user_id, "Це твоє посилання. Надішли його іншій людині.")
-            return
-        query("DELETE FROM pairs WHERE user1 = ? AND user2 IS NULL", (user_id,))
-        query("UPDATE pairs SET user2 = ? WHERE id = ? AND user2 IS NULL", (user_id, pair_id))
-        for uid in (owner, user_id):
-            bot.send_message(uid, "Гніздечко готове. Тепер зігрівайте яйце разом!",
-                             reply_markup=keyboard())
-        return
-
-    if pair is None:
-        code = secrets.token_urlsafe(8)
-        weights = [p[1] for p in PETS.values()]
-        pet = random.choices(list(PETS), weights=weights)[0]
-        query("INSERT INTO pairs (code, user1, pet) VALUES (?, ?, ?)", (code, user_id, pet))
-        send_invite(user_id, code)
-    elif pair[3] is None:
-        send_invite(user_id, pair[1])
+    if parts[0].startswith("/start") and len(parts) > 1:
+        error = join(user_id, parts[1])
+        if error:
+            bot.send_message(user_id, error)
+    elif parts[0].startswith("/new") or not open_nests(user_id):
+        send_invite(user_id)
     else:
-        bot.send_message(user_id, "Ви вже разом у гніздечку 🤍", reply_markup=keyboard())
+        bot.send_message(user_id, "Гніздечко чекає 🤍 Ще одне можна створити командою /new",
+                         reply_markup=keyboard())
 
 def today():
     return datetime.now(ZoneInfo("Europe/Kyiv")).date().isoformat()
@@ -131,8 +181,8 @@ def progress(pair_id, since="", log=None):
         if streak == DAYS_TO_HATCH:
             care = len(days) - i - 1
             if log is not None:
-                log.append(["Вилуплення", str(d)])
-                for need, label in ((NEED[1], "Підліток"), (NEED[1] + NEED[2], "Дорослий")):
+                log.append(["Вилуплення 🐣", str(d)])
+                for need, label in ((NEED[1], "Підліток 🌱"), (NEED[1] + NEED[2], "Дорослий 🌳")):
                     if care >= need:
                         log.append([label, str(days[i + need])])
             if care < NEED[1]:
@@ -172,6 +222,7 @@ def state(user_id):
             "letters": letters(pair_id, user_id),
             "petName": name or "", "sad": sad, "log": log,
             "total": len(query("SELECT day FROM warms WHERE pair_id = ? GROUP BY day HAVING COUNT(*) = 2", (pair_id,))),
+            "nests": [[n[0], partner_name(n, user_id), n[0] == pair_id] for n in open_nests(user_id)],
             "garden": query("SELECT pet, name, day FROM garden WHERE pair_id = ? ORDER BY day", (pair_id,)),
             "moveAsked": bool(query("SELECT 1 FROM actions WHERE pair_id = ? AND day = ? AND action = 'move'",
                                     (pair_id, today())))}
@@ -188,14 +239,13 @@ def act(user_id, key):
     query("INSERT INTO warms VALUES (?, ?, ?) ON CONFLICT DO NOTHING", (pair_id, user_id, today()))
     after = state(user_id)
     if after["stage"] > before["stage"]:
-        news = (f"🐣 Трісь! З яйця вилупився: {after['pet']}!" if after["stage"] == 1
-                else f"🌱 {after['pet']} росте! Тепер це {after['name']}.")
+        news = (f"Трісь! З яйця вилупився: {after['pet']}! 🐣" if after["stage"] == 1
+                else f"{after['pet']} росте! Тепер це {after['name']}. 🌱")
         for uid in (user1, user2):
-            bot.send_message(uid, news)
+            note(uid, pair_id, news)
     elif not after["partner"]:
         partner = user2 if user_id == user1 else user1
-        bot.send_message(partner, "Твоя пара вже подбала про гніздечко. Твоя черга!",
-                         reply_markup=open_button())
+        note(partner, pair_id, "Твоя пара вже подбала про гніздечко. Твоя черга 🔥")
     return after
 
 def write_letter(user_id, text):
@@ -212,8 +262,7 @@ def write_letter(user_id, text):
               "DO UPDATE SET body = EXCLUDED.body, updated = EXCLUDED.updated",
               (pair_id, user_id, text, int(time.time())))
         if not old:
-            bot.send_message(user2 if user_id == user1 else user1,
-                             "У гніздечку на тебе чекає лист 💌", reply_markup=open_button())
+            note(user2 if user_id == user1 else user1, pair_id, "На тебе чекає лист 💌")
     return state(user_id)
 
 def set_name(user_id, text):
@@ -221,8 +270,7 @@ def set_name(user_id, text):
     text = text.strip()[:20]
     if pair and pair[3] and text and state(user_id)["stage"]:
         query("UPDATE pairs SET pet_name = ? WHERE id = ?", (text, pair[0]))
-        bot.send_message(pair[3] if user_id == pair[2] else pair[2],
-                         f"У вашої тваринки тепер ім’я: {text}", reply_markup=open_button())
+        note(pair[3] if user_id == pair[2] else pair[2], pair[0], f"У вашої тваринки тепер ім’я: {text} 🏷️")
     return state(user_id)
 
 def move_to_garden(user_id):
@@ -234,27 +282,26 @@ def move_to_garden(user_id):
     votes = query("SELECT 1 FROM actions WHERE pair_id = ? AND day = ? AND action = 'move'", (pair_id, today()))
     if len(votes) < 2:
         bot.send_message(user2 if user_id == user1 else user1,
-                         "Твоя пара пропонує переселити улюбленця в садочок. Згода сьогодні в щоденнику.",
+                         "Твоя пара пропонує переселити улюбленця в садочок. Згода сьогодні в щоденнику. 🏡",
                          reply_markup=open_button())
         return state(user_id)
     new_pet = random.choices(list(PETS), weights=[p[1] for p in PETS.values()])[0]
     query("INSERT INTO garden VALUES (?, ?, ?, ?)", (pair_id, PETS[pet][0], now["petName"], today()))
     query("UPDATE pairs SET pet = ?, pet_name = NULL, since = ? WHERE id = ?", (new_pet, today(), pair_id))
     for uid in (user1, user2):
-        bot.send_message(uid, "Улюбленець тепер живе в садочку, а у гніздечку нове яйце!")
+        bot.send_message(uid, "Улюбленець тепер живе в садочку, а у гніздечку нове яйце! 🥚")
     return state(user_id)
 
 def remind():
     if datetime.now(ZoneInfo("Europe/Kyiv")).hour < 20:
         return
-    for pair_id, user1, user2 in query("SELECT id, user1, user2 FROM pairs WHERE user2 IS NOT NULL"):
+    for pair_id, user1, user2 in query("SELECT id, user1, user2 FROM pairs WHERE user2 IS NOT NULL AND closed = 0"):
         if not query("INSERT INTO reminders VALUES (?, ?) ON CONFLICT DO NOTHING RETURNING 1", (pair_id, today())):
             continue
         for uid in (user1, user2):
             if not warmed_today(pair_id, uid):
                 try:
-                    bot.send_message(uid, "Гніздечко чекає на тебе, загляни до кінця дня!",
-                                     reply_markup=open_button())
+                    note(uid, pair_id, "Гніздечко чекає на тебе, загляни до кінця дня 🌙")
                 except Exception as error:
                     print("Нагадування не надіслано:", type(error).__name__)
 
@@ -262,7 +309,7 @@ def open_button():
     if not URL:
         return None
     kb = types.InlineKeyboardMarkup()
-    kb.add(types.InlineKeyboardButton("Відкрити гніздечко", web_app=types.WebAppInfo(URL)))
+    kb.add(types.InlineKeyboardButton("Відкрити гніздечко 🪺", web_app=types.WebAppInfo(URL)))
     return kb
 
 @bot.message_handler(func=lambda m: m.text in ("Зігріти", "Наше гніздечко"))
@@ -274,6 +321,6 @@ def actions(message):
     if not s["paired"]:
         text = "Спочатку потрібна пара. Натисни /start"
     else:
-        who = s["pet"] or "Яйце"
+        who = s["pet"] or "Яйце 🥚"
         text = f"{who}, {s['name']}: {s['days']} з {s['need']} днів"
     bot.send_message(user_id, text, reply_markup=open_button())
